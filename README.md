@@ -1,1 +1,65 @@
-# iot-host-vm
+# IoT Host VM
+
+Creates an Ubuntu Server virtual machine with one command, ready to use and persistent:
+everything inside is kept when you shut it down.
+
+## What you get
+
+- Ubuntu Server 24.04, without a desktop
+- git, make, VirtualBox and Vagrant installed
+- SSH access without a password
+- Nested virtualization, so the VM can run other VMs inside
+
+## Requirements
+
+- Linux or macOS on an Intel/AMD computer, with virtualization enabled
+- VirtualBox 7.0 or newer
+- `curl`, `ssh` and, on Linux, `python3`
+- 20 GB of free disk
+- 8 GB of RAM
+- Internet connection the first time
+
+`sudo` is not needed on your computer.
+
+## Usage
+
+```bash
+git clone git@github.com:menadav/IOT-Host-VM.git
+cd IOT-Host-VM
+bash vm.sh
+```
+
+The first run downloads Ubuntu and installs everything: about 10 minutes on a mechanical
+disk. After that, starting the VM takes about 30 seconds.
+
+| Command | What it does |
+|---|---|
+| `bash vm.sh` | Creates the VM the first time, then starts it and connects by SSH |
+| `bash vm.sh stop` | Shuts it down and keeps everything inside |
+| `bash vm.sh status` | Shows its state |
+| `bash vm.sh destroy` | Deletes it and everything inside (asks first) |
+
+Type `exit` to leave the VM. It keeps running until you stop it.
+
+## Settings
+
+Optional, only for the first run:
+
+```bash
+VM_RAM=4096 VM_CPUS=4 VM_DIR=/path/with/space bash vm.sh
+```
+
+| Setting | Default |
+|---|---|
+| `VM_RAM` | Half of the computer's RAM, 8192 MB at most |
+| `VM_CPUS` | 4 |
+| `VM_DISK` | 61440 MB, it grows on demand |
+| `VM_DIR` | `/goinfre/$USER/iot-vm` or `/sgoinfre/$USER/iot-vm` if available, otherwise `~/iot-vm` |
+
+## Files
+
+| File | Job |
+|---|---|
+| `vm.sh` | Creates, starts, stops and deletes the VM |
+| `make_seed_iso.py` | Builds the first-boot CD that creates the user and allows the SSH key |
+| `provision.sh` | Installs the tools inside the VM |
