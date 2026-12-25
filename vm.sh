@@ -6,6 +6,7 @@
 #   bash vm.sh stop       shut it down; everything inside is kept
 #   bash vm.sh status     show its state
 #   bash vm.sh destroy    delete it and everything inside (asks first)
+#   bash vm.sh key        copy your SSH key into it, to use git over SSH from inside
 #   bash vm.sh forget     forget a VM whose files are on another computer (asks first)
 #
 # Needs VirtualBox, already installed, on an Intel/AMD Linux or macOS computer.
@@ -20,6 +21,7 @@ VM_CPUS="${VM_CPUS:-4}"
 VM_RAM="${VM_RAM:-}"            # MB, half of this computer by default (8192 at most)
 VM_DISK="${VM_DISK:-61440}"     # MB, grows on demand
 SSH_PORT="${SSH_PORT:-2222}"
+SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"  # only used by the key command
 # VM_DIR holds the disk, the SSH key and the downloaded image: see choose_vm_dir.
 
 readonly GUEST_USER="iot"
@@ -225,6 +227,22 @@ cmd_up() {
     exec ssh -F "$SSH_CONFIG" "$VM_NAME"
 }
 
+# Your personal key is only copied when you ask for it, and never over another one.
+cmd_key() {
+    local name
+    name="$(basename "$SSH_KEY")"
+    vm_exists || die "VM '$VM_NAME' does not exist"
+    [ "$(vm_state)" = "running" ] || die "VM '$VM_NAME' is not running, start it with: bash vm.sh"
+    [ -f "$SSH_KEY" ] && [ -f "$SSH_KEY.pub" ] ||
+        die "no key in $SSH_KEY. Choose another one: SSH_KEY=/path/to/key bash vm.sh key"
+    if guest "test -e '.ssh/$name'" </dev/null; then
+        die "the VM already has a key in ~/.ssh/$name, it was not changed"
+    fi
+    scp -q -p -F "$SSH_CONFIG" "$SSH_KEY" "$SSH_KEY.pub" "$VM_NAME:.ssh/"
+    guest "chmod 600 '.ssh/$name'" </dev/null
+    log "Key copied to ~/.ssh/$name in '$VM_NAME'. Anyone who can enter the VM can use it."
+}
+
 cmd_stop() {
     vm_exists || die "VM '$VM_NAME' does not exist"
     [ "$(vm_state)" = "running" ] || { log "Already stopped"; return; }
@@ -275,6 +293,7 @@ case "${1:-up}" in
     stop)    cmd_stop ;;
     status)  cmd_status ;;
     destroy) cmd_destroy ;;
+    key)     cmd_key ;;
     forget)  cmd_forget ;;
-    *)       die "unknown command '$1' (use: up, stop, status, destroy, forget)" ;;
+    *)       die "unknown command '$1' (use: up, stop, status, destroy, key, forget)" ;;
 esac

@@ -38,9 +38,23 @@ disk. After that, starting the VM takes about 30 seconds.
 | `bash vm.sh stop` | Shuts it down and keeps everything inside |
 | `bash vm.sh status` | Shows its state |
 | `bash vm.sh destroy` | Deletes it and everything inside (asks first) |
+| `bash vm.sh key` | Copies your SSH key into the VM, to clone and push from inside |
 | `bash vm.sh forget` | Forgets a VM whose files are on another computer (asks first) |
 
 Type `exit` to leave the VM. It keeps running until you stop it.
+
+## Using git over SSH inside the VM
+
+The VM does not have your SSH key, so `git clone git@github.com:...` fails inside it with
+`Permission denied (publickey)`. With the VM running, copy your key from another terminal
+of your computer:
+
+```bash
+bash vm.sh key
+```
+
+It copies `~/.ssh/id_ed25519`. For another key: `SSH_KEY=/path/to/key bash vm.sh key`.
+The key stays in the VM's disk, so only do this in a VM that nobody else uses.
 
 ## Changing computers
 
