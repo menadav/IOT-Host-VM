@@ -6,6 +6,7 @@
 #   bash vm.sh stop       shut it down; everything inside is kept
 #   bash vm.sh status     show its state
 #   bash vm.sh destroy    delete it and everything inside (asks first)
+#   bash vm.sh forget     forget a VM whose files are on another computer (asks first)
 #
 # Needs VirtualBox, already installed, on an Intel/AMD Linux or macOS computer.
 # It never uses sudo on this computer.
@@ -43,14 +44,20 @@ check_requirements() {
 
 # goinfre belongs to one computer, but the VirtualBox VM list follows your home.
 # On another computer the VM is listed as "<inaccessible>": say so, do not make a new one.
-check_vm_is_here() {
+lost_vm_uuid() {
     local uuid
     for uuid in $(VBoxManage list vms 2>/dev/null | sed -n 's/^"<inaccessible>" {\(.*\)}$/\1/p'); do
         if VBoxManage showvminfo "$uuid" 2>/dev/null | grep -q "^Config file:.*/$VM_NAME/$VM_NAME\.vbox$"; then
-            die "the files of '$VM_NAME' are not on this computer. Go back to the one where you created it,
-       or forget it and start a new one with: VBoxManage unregistervm $uuid"
+            echo "$uuid"
+            return
         fi
     done
+}
+
+check_vm_is_here() {
+    [ -z "$(lost_vm_uuid)" ] ||
+        die "the files of '$VM_NAME' are not on this computer. Go back to the one where you created it,
+       or forget it and start a new one with: bash vm.sh forget"
 }
 
 # An existing VM knows its own folder. For a new one, the home folder
@@ -246,12 +253,28 @@ cmd_destroy() {
     log "Deleted. The downloaded image stays in $VM_DIR to make the next creation faster."
 }
 
+# Only removes the VM from the VirtualBox list: its files are on another computer.
+cmd_forget() {
+    local uuid answer
+    uuid="$(lost_vm_uuid)"
+    if [ -z "$uuid" ]; then
+        vm_exists && die "the files of '$VM_NAME' are on this computer. To delete it use: bash vm.sh destroy"
+        die "there is no VM '$VM_NAME' to forget"
+    fi
+    read -r -p "Forget '$VM_NAME'? Its files on the other computer are not deleted. Type its name to confirm: " answer
+    [ "$answer" = "$VM_NAME" ] || die "cancelled"
+    VBoxManage unregistervm "$uuid"
+    log "Forgotten. Run bash vm.sh to create a new one here."
+}
+
 check_requirements
-choose_vm_dir
+# A forgotten VM has no files here, so there is no folder to choose.
+[ "${1:-up}" = "forget" ] || choose_vm_dir
 case "${1:-up}" in
     up)      cmd_up ;;
     stop)    cmd_stop ;;
     status)  cmd_status ;;
     destroy) cmd_destroy ;;
-    *)       die "unknown command '$1' (use: up, stop, status, destroy)" ;;
+    forget)  cmd_forget ;;
+    *)       die "unknown command '$1' (use: up, stop, status, destroy, forget)" ;;
 esac

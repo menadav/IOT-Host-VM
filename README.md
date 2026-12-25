@@ -38,8 +38,30 @@ disk. After that, starting the VM takes about 30 seconds.
 | `bash vm.sh stop` | Shuts it down and keeps everything inside |
 | `bash vm.sh status` | Shows its state |
 | `bash vm.sh destroy` | Deletes it and everything inside (asks first) |
+| `bash vm.sh forget` | Forgets a VM whose files are on another computer (asks first) |
 
 Type `exit` to leave the VM. It keeps running until you stop it.
+
+## Changing computers
+
+If you run the script on a different computer, you may see this:
+
+```
+Error: the files of 'iot' are not on this computer.
+```
+
+VirtualBox remembers the VM, but its files are on the computer where you created it.
+
+- **To keep your work**, go back to that computer and run `bash vm.sh` there.
+- **To start again here** with a new, empty VM:
+
+  ```bash
+  bash vm.sh forget
+  bash vm.sh
+  ```
+
+`forget` does not delete the files on the other computer, and it does not move your work
+to the new one: push it to git first.
 
 ## Settings
 
